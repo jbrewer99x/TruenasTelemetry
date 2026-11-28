@@ -290,6 +290,13 @@ if 'total' in mem_info and 'available' in mem_info:
     memory_used_bytes = mem_info['total'] - mem_info['available']
     memory_used_percent = (memory_used_bytes / mem_info['total']) * 100 if mem_info['total'] > 0 else 0
 
+# Convert to GiB for better display
+memory_used_gib = None
+memory_total_gib = None
+if memory_used_bytes is not None and mem_info.get('total'):
+    memory_used_gib = memory_used_bytes / (1024 ** 3)
+    memory_total_gib = mem_info['total'] / (1024 ** 3)
+
 print(json.dumps({
     'clock_avg_mhz':
         sum(clocks) / len(clocks)
@@ -322,8 +329,9 @@ print(json.dumps({
         fan_data['case_fans'],
 
     'memory_used_bytes': memory_used_bytes,
+    'memory_used_gib': memory_used_gib,
+    'memory_total_gib': memory_total_gib,
     'memory_used_percent': memory_used_percent,
-    'memory_total_bytes': mem_info.get('total'),
 }))
 PYCPU
 """

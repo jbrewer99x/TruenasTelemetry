@@ -613,12 +613,12 @@ async function refresh() {
             );
 
             // Memory usage
-            if (data.cpu.memory_used_bytes !== null && data.cpu.memory_total_bytes !== null) {
-                const used = formatBytes(data.cpu.memory_used_bytes);
-                const total = formatBytes(data.cpu.memory_total_bytes);
+            if (data.cpu.memory_used_gib !== null && data.cpu.memory_total_gib !== null) {
+                const used = data.cpu.memory_used_gib.toFixed(1);
+                const total = data.cpu.memory_total_gib.toFixed(1);
                 const percent = data.cpu.memory_used_percent !== null ? 
                     ` (${Math.round(data.cpu.memory_used_percent)}%)` : '';
-                setText("cpuMemUsed", `${used} / ${total}${percent}`);
+                setText("cpuMemUsed", `${used} GiB / ${total} GiB${percent}`);
             } else {
                 setText("cpuMemUsed", "Unavailable");
             }
