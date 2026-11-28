@@ -1,6 +1,46 @@
 let previousCpuTotal = null;
 let previousCpuIdle = null;
 
+function formatBytes(bytes) {
+    const number = Number(bytes);
+    if (!Number.isFinite(number) || number < 0) {
+        return "Unavailable";
+    }
+
+    const units = [
+        "B",
+        "KB",
+        "MB",
+        "GB",
+        "TB"
+    ];
+
+    let scaled = number;
+    let unitIndex = 0;
+
+    while (
+        scaled >= 1024 &&
+        unitIndex < units.length - 1
+    ) {
+        scaled /= 1024;
+        unitIndex += 1;
+    }
+
+    if (unitIndex === 0) {
+        return `${Math.round(scaled)} ${units[unitIndex]}`;
+    }
+
+    if (scaled >= 100) {
+        return `${scaled.toFixed(0)} ${units[unitIndex]}`;
+    }
+
+    if (scaled >= 10) {
+        return `${scaled.toFixed(1)} ${units[unitIndex]}`;
+    }
+
+    return `${scaled.toFixed(2)} ${units[unitIndex]}`;
+}
+
 function setText(id, value) {
     const element = document.getElementById(id);
 
@@ -571,6 +611,17 @@ async function refresh() {
                     ? `${Math.round(cpuFanPwm)}%`
                     : "Unavailable"
             );
+
+            // Memory usage
+            if (data.cpu.memory_used_bytes !== null && data.cpu.memory_total_bytes !== null) {
+                const used = formatBytes(data.cpu.memory_used_bytes);
+                const total = formatBytes(data.cpu.memory_total_bytes);
+                const percent = data.cpu.memory_used_percent !== null ? 
+                    ` (${Math.round(data.cpu.memory_used_percent)}%)` : '';
+                setText("cpuMemUsed", `${used} / ${total}${percent}`);
+            } else {
+                setText("cpuMemUsed", "Unavailable");
+            }
 
             updateCaseFans(data.cpu.case_fans);
 

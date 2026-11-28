@@ -270,6 +270,25 @@ for hwmon in glob.glob('/sys/class/hwmon/hwmon*'):
 
     break
 
+# Memory information
+mem_info = {}
+try:
+    with open('/proc/meminfo', encoding='utf-8') as f:
+        for line in f:
+            if line.startswith('MemTotal:'):
+                mem_info['total'] = int(line.split()[1]) * 1024
+            elif line.startswith('MemAvailable:'):
+                mem_info['available'] = int(line.split()[1]) * 1024
+            elif line.startswith('MemFree:'):
+                mem_info['free'] = int(line.split()[1]) * 1024
+except (OSError, ValueError):
+    pass
+
+memory_used_bytes = None
+memory_used_percent = None
+if 'total' in mem_info and 'available' in mem_info:
+    memory_used_bytes = mem_info['total'] - mem_info['available']
+    memory_used_percent = (memory_used_bytes / mem_info['total']) * 100 if mem_info['total'] > 0 else 0
 
 print(json.dumps({
     'clock_avg_mhz':
@@ -300,7 +319,11 @@ print(json.dumps({
         fan_data['cpu_fan_pwm'],
 
     'case_fans':
-        fan_data['case_fans']
+        fan_data['case_fans'],
+
+    'memory_used_bytes': memory_used_bytes,
+    'memory_used_percent': memory_used_percent,
+    'memory_total_bytes': mem_info.get('total'),
 }))
 PYCPU
 """
