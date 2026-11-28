@@ -14,6 +14,8 @@ and runs read-only commands such as `nvidia-smi`, `zpool iostat`, and the disk
 probe in `disk_probe.py`. The disk probe checks spin state without waking idle
 drives; see [DISK_POWER.md](DISK_POWER.md) for details.
 
+The dashboard now also shows memory usage on the CPU card, similar to how it's shown on the Mac card.
+
 ## Configuration
 
 Set these environment variables:
