@@ -279,23 +279,29 @@ try:
                 mem_info['total'] = int(line.split()[1]) * 1024
             elif line.startswith('MemAvailable:'):
                 mem_info['available'] = int(line.split()[1]) * 1024
-            elif line.startswith('MemFree:'):
-                mem_info['free'] = int(line.split()[1]) * 1024
 except (OSError, ValueError):
     pass
 
 memory_used_bytes = None
 memory_used_percent = None
+memory_arc_bytes = None
 if 'total' in mem_info and 'available' in mem_info:
-    memory_used_bytes = mem_info['total'] - mem_info['available']
-    memory_used_percent = (memory_used_bytes / mem_info['total']) * 100 if mem_info['total'] > 0 else 0
+    # Read ZFS ARC size from /proc/spl/kstat/zfs/arcstats
+    try:
+        with open('/proc/spl/kstat/zfs/arcstats', encoding='utf-8') as f:
+            for line in f:
+                if line.startswith('size'):
+                    arc_size = int(line.split()[2])  # Third column is the size in bytes
+                    memory_arc_bytes = arc_size
+                    break
+    except (OSError, ValueError):
+        memory_arc_bytes = 0  # If file is missing or unreadable, treat ARC as 0
 
-# Convert to GiB for better display
-memory_used_gib = None
-memory_total_gib = None
-if memory_used_bytes is not None and mem_info.get('total'):
-    memory_used_gib = memory_used_bytes / (1024 ** 3)
-    memory_total_gib = mem_info['total'] / (1024 ** 3)
+    # Calculate used memory, subtracting ZFS ARC from available to avoid overcounting
+    raw_used = mem_info['total'] - mem_info['available']
+    adjusted_used = max(0, raw_used - (memory_arc_bytes or 0))
+    memory_used_bytes = adjusted_used
+    memory_used_percent = (memory_used_bytes / mem_info['total']) * 100 if mem_info['total'] > 0 else 0
 
 print(json.dumps({
     'clock_avg_mhz':
@@ -329,9 +335,9 @@ print(json.dumps({
         fan_data['case_fans'],
 
     'memory_used_bytes': memory_used_bytes,
-    'memory_used_gib': memory_used_gib,
-    'memory_total_gib': memory_total_gib,
+    'memory_total_bytes': mem_info.get('total'),
     'memory_used_percent': memory_used_percent,
+    'memory_arc_bytes': memory_arc_bytes,
 }))
 PYCPU
 """

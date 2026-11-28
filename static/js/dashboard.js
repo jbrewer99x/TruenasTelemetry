@@ -1,8 +1,6 @@
 let previousCpuTotal = null;
 let previousCpuIdle = null;
 
-
-
 function setText(id, value) {
     const element = document.getElementById(id);
 
@@ -578,11 +576,23 @@ async function refresh() {
             if (data.cpu.memory_used_bytes !== null && data.cpu.memory_total_bytes !== null) {
                 const used = formatGiB(data.cpu.memory_used_bytes);
                 const total = formatGiB(data.cpu.memory_total_bytes);
-                const percent = data.cpu.memory_used_percent !== null ? 
+                const percent = Number.isFinite(data.cpu.memory_used_percent) ? 
                     ` (${Math.round(data.cpu.memory_used_percent)}%)` : '';
-                setText("cpuMemUsed", `${used} / ${total}${percent}`);
+                
+                // Show ZFS cache if available
+                let memoryText = `${used} / ${total}${percent}`;
+                if (Number.isFinite(data.cpu.memory_arc_bytes) && data.cpu.memory_arc_bytes > 0) {
+                    const arcSize = formatGiB(data.cpu.memory_arc_bytes);
+                    memoryText += ` + ${arcSize} ZFS cache`;
+                }
+                
+                setText("cpuMemUsed", memoryText);
+                setText("cpuMemTotal", total);
+                setText("cpuMemUsage", `${Math.round(data.cpu.memory_used_percent)}%`);
             } else {
                 setText("cpuMemUsed", "Unavailable");
+                setText("cpuMemTotal", "Unavailable");
+                setText("cpuMemUsage", "Unavailable");
             }
 
             updateCaseFans(data.cpu.case_fans);
@@ -727,7 +737,7 @@ try {
     // Polling still works when browser storage is unavailable.
 }
 
-const pollingInput = document.getElementById("pollingSeconds");
+const pollingInput = document.getElementById("pollingInput");
 function displayPollingInterval() {
     if (pollingInput) pollingInput.value = String(pollingSeconds);
     setText("pollingStatus", `Current polling interval: ${pollingSeconds} seconds for all telemetry commands, after each update completes.`);
@@ -770,5 +780,3 @@ document.getElementById("pollingForm")?.addEventListener("submit", event => {
     // Let an existing collection finish; its next delay uses the new value.
     if (!pollingInFlight) schedulePoll();
 });
-
-poll();
