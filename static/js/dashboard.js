@@ -573,26 +573,23 @@ async function refresh() {
             );
 
             // Memory usage - consistent with Mac card approach
-            if (data.cpu.memory_used_bytes !== null && data.cpu.memory_total_bytes !== null) {
+            if (Number.isFinite(data.cpu.memory_used_bytes) && Number.isFinite(data.cpu.memory_total_bytes)) {
                 const used = formatGiB(data.cpu.memory_used_bytes);
                 const total = formatGiB(data.cpu.memory_total_bytes);
-                const percent = Number.isFinite(data.cpu.memory_used_percent) ? 
-                    ` (${Math.round(data.cpu.memory_used_percent)}%)` : '';
-                
+                const percent = Number.isFinite(data.cpu.memory_used_percent)
+                    ? ` (${Math.round(data.cpu.memory_used_percent)}%)`
+                    : "";
+
                 // Show ZFS cache if available
                 let memoryText = `${used} / ${total}${percent}`;
                 if (Number.isFinite(data.cpu.memory_arc_bytes) && data.cpu.memory_arc_bytes > 0) {
                     const arcSize = formatGiB(data.cpu.memory_arc_bytes);
                     memoryText += ` + ${arcSize} ZFS cache`;
                 }
-                
+
                 setText("cpuMemUsed", memoryText);
-                setText("cpuMemTotal", total);
-                setText("cpuMemUsage", `${Math.round(data.cpu.memory_used_percent)}%`);
             } else {
                 setText("cpuMemUsed", "Unavailable");
-                setText("cpuMemTotal", "Unavailable");
-                setText("cpuMemUsage", "Unavailable");
             }
 
             updateCaseFans(data.cpu.case_fans);
@@ -737,7 +734,7 @@ try {
     // Polling still works when browser storage is unavailable.
 }
 
-const pollingInput = document.getElementById("pollingInput");
+const pollingInput = document.getElementById("pollingSeconds");
 function displayPollingInterval() {
     if (pollingInput) pollingInput.value = String(pollingSeconds);
     setText("pollingStatus", `Current polling interval: ${pollingSeconds} seconds for all telemetry commands, after each update completes.`);
@@ -780,3 +777,5 @@ document.getElementById("pollingForm")?.addEventListener("submit", event => {
     // Let an existing collection finish; its next delay uses the new value.
     if (!pollingInFlight) schedulePoll();
 });
+
+poll();

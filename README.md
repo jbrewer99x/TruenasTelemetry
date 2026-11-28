@@ -14,7 +14,8 @@ and runs read-only commands such as `nvidia-smi`, `zpool iostat`, and the disk
 probe in `disk_probe.py`. The disk probe checks spin state without waking idle
 drives; see [DISK_POWER.md](DISK_POWER.md) for details.
 
-The dashboard now also shows memory usage on the CPU card, similar to how it's shown on the Mac card.
+The CPU card shows memory in use, like the Mac card. The ZFS ARC cache is left out of "used" and shown
+separately, since Linux doesn't count it as available memory.
 
 ## Configuration
 

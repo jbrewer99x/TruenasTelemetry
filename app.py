@@ -290,9 +290,9 @@ if 'total' in mem_info and 'available' in mem_info:
     try:
         with open('/proc/spl/kstat/zfs/arcstats', encoding='utf-8') as f:
             for line in f:
-                if line.startswith('size'):
-                    arc_size = int(line.split()[2])  # Third column is the size in bytes
-                    memory_arc_bytes = arc_size
+                parts = line.split()
+                if parts and parts[0] == 'size':
+                    memory_arc_bytes = int(parts[2])  # name, type, value (bytes)
                     break
     except (OSError, ValueError):
         memory_arc_bytes = 0  # If file is missing or unreadable, treat ARC as 0
