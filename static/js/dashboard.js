@@ -572,6 +572,26 @@ async function refresh() {
                     : "Unavailable"
             );
 
+            // Memory usage - consistent with Mac card approach
+            if (Number.isFinite(data.cpu.memory_used_bytes) && Number.isFinite(data.cpu.memory_total_bytes)) {
+                const used = formatGiB(data.cpu.memory_used_bytes);
+                const total = formatGiB(data.cpu.memory_total_bytes);
+                const percent = Number.isFinite(data.cpu.memory_used_percent)
+                    ? ` (${Math.round(data.cpu.memory_used_percent)}%)`
+                    : "";
+
+                // Show ZFS cache if available
+                let memoryText = `${used} / ${total}${percent}`;
+                if (Number.isFinite(data.cpu.memory_arc_bytes) && data.cpu.memory_arc_bytes > 0) {
+                    const arcSize = formatGiB(data.cpu.memory_arc_bytes);
+                    memoryText += ` + ${arcSize} ZFS cache`;
+                }
+
+                setText("cpuMemUsed", memoryText);
+            } else {
+                setText("cpuMemUsed", "Unavailable");
+            }
+
             updateCaseFans(data.cpu.case_fans);
 
             updateCoreClocks(data.cpu.clocks_mhz);

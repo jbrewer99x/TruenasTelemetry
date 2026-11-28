@@ -270,6 +270,38 @@ for hwmon in glob.glob('/sys/class/hwmon/hwmon*'):
 
     break
 
+# Memory information
+mem_info = {}
+try:
+    with open('/proc/meminfo', encoding='utf-8') as f:
+        for line in f:
+            if line.startswith('MemTotal:'):
+                mem_info['total'] = int(line.split()[1]) * 1024
+            elif line.startswith('MemAvailable:'):
+                mem_info['available'] = int(line.split()[1]) * 1024
+except (OSError, ValueError):
+    pass
+
+memory_used_bytes = None
+memory_used_percent = None
+memory_arc_bytes = None
+if 'total' in mem_info and 'available' in mem_info:
+    # Read ZFS ARC size from /proc/spl/kstat/zfs/arcstats
+    try:
+        with open('/proc/spl/kstat/zfs/arcstats', encoding='utf-8') as f:
+            for line in f:
+                parts = line.split()
+                if parts and parts[0] == 'size':
+                    memory_arc_bytes = int(parts[2])  # name, type, value (bytes)
+                    break
+    except (OSError, ValueError):
+        memory_arc_bytes = 0  # If file is missing or unreadable, treat ARC as 0
+
+    # Calculate used memory, subtracting ZFS ARC from available to avoid overcounting
+    raw_used = mem_info['total'] - mem_info['available']
+    adjusted_used = max(0, raw_used - (memory_arc_bytes or 0))
+    memory_used_bytes = adjusted_used
+    memory_used_percent = (memory_used_bytes / mem_info['total']) * 100 if mem_info['total'] > 0 else 0
 
 print(json.dumps({
     'clock_avg_mhz':
@@ -300,7 +332,12 @@ print(json.dumps({
         fan_data['cpu_fan_pwm'],
 
     'case_fans':
-        fan_data['case_fans']
+        fan_data['case_fans'],
+
+    'memory_used_bytes': memory_used_bytes,
+    'memory_total_bytes': mem_info.get('total'),
+    'memory_used_percent': memory_used_percent,
+    'memory_arc_bytes': memory_arc_bytes,
 }))
 PYCPU
 """
